@@ -444,6 +444,51 @@ class ImportProcessorTest extends TestCase
         $this->processParseResult($parseResult, ['fail-on-error' => true]);
     }
 
+    /**
+     * @test
+     */
+    public function processReportsEntriesWithAnInvalidStructure(): void
+    {
+        $parseResult = [
+            'test/config/without_scope'    => 'ABC',
+            'test/config/without_scope_id' => [
+                'default' => 'ABC',
+            ],
+            'test/config/list_as_value' => [
+                'default' => [
+                    0 => ['A', 'B'],
+                ],
+            ],
+            'test/config/commented_out'    => null,
+            'test/config/custom_field_one' => [
+                'default' => [
+                    0 => 'ABC',
+                ],
+            ],
+        ];
+        $messages = [];
+
+        $this->scopeValidatorMock->method('validate')->willReturn(true);
+        $this->configWriterMock->expects($this->once())->method('save')->with('test/config/custom_field_one', 'ABC');
+        $this->outputMock->method('writeln')->willReturnCallback(function ($message) use (&$messages) {
+            $messages[] = $message;
+        });
+
+        $this->processParseResult($parseResult);
+
+        $errors = array_values(array_filter($messages, function ($message) {
+            return strpos($message, '<error>') === 0;
+        }));
+        $this->assertSame(
+            [
+                '<error>ERROR: Invalid configuration for "test/config/without_scope" in abc.yaml: expected scopes with their values, got \'ABC\'</error>',
+                '<error>ERROR: Invalid configuration for "test/config/without_scope_id": expected scope ids with their values for scope "default", got \'ABC\'</error>',
+                '<error>ERROR: Invalid value for "test/config/list_as_value" (scope "default", scopeId "0"): expected a single value, got a list</error>',
+            ],
+            $errors
+        );
+    }
+
     private function getOneValidAndOneInvalidValue(): array
     {
         return [

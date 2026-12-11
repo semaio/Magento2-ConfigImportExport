@@ -170,7 +170,7 @@ After writing the file, the import updates Magento's configuration hash, like `c
 
 ### Fail On Errors
 
-When a value cannot be imported, the import reports it and carries on with the other values. That is the case for a store or website that does not exist, an unknown scope, an environment variable that is not set, a theme that cannot be found, and an invalid `if` modifier. The command still ends with exit code `0`, so that a file can contain values for stores that only exist in some environments.
+When a value cannot be imported, the import reports it and carries on with the other values. That is the case for a store or website that does not exist, an unknown scope, an environment variable that is not set, a theme that cannot be found, an invalid `if` modifier, and an entry that lacks its scope or scope ID. The command still ends with exit code `0`, so that a file can contain values for stores that only exist in some environments.
 
 If you want a deployment to stop instead, add the `--fail-on-error` option:
 

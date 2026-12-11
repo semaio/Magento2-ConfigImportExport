@@ -53,6 +53,16 @@ class JsonReaderTest extends TestCase
     }
 
     /**
+     * @test
+     */
+    public function parseFileWithoutConfiguration(): void
+    {
+        $baseDir = __DIR__ . DIRECTORY_SEPARATOR . 'JsonReaderTest' . DIRECTORY_SEPARATOR . '_files' . DIRECTORY_SEPARATOR;
+
+        $this->assertSame('no configuration', $this->reader->parse($baseDir . 'fx-test-scalar.json'));
+    }
+
+    /**
      * @return array
      */
     public function provideFiles(): array

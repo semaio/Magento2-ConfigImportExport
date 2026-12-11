@@ -321,13 +321,29 @@ class ImportProcessor extends AbstractProcessor implements ImportProcessorInterf
 
             $configurations = $this->getConfigurationsFromFile($file);
             foreach ($configurations as $configPath => $configValues) {
+                // A path with nothing below it, e.g. because its values are commented out.
+                if ($configValues === null) {
+                    continue;
+                }
+
+                if (!is_array($configValues)) {
+                    $this->reportError(sprintf(
+                        'ERROR: Invalid configuration for "%s" in %s: expected scopes with their values, got %s',
+                        $configPath,
+                        $file,
+                        var_export($configValues, true)
+                    ));
+
+                    continue;
+                }
+
                 if (!isset($buffer[$configPath])) {
                     $buffer[$configPath] = [];
                 }
 
                 // A file that re-declares the path without the modifier overrides it, like any other value.
                 $this->ifNotSetPaths[$configPath] = false;
-                if (is_array($configValues) && array_key_exists(self::IF_MODIFIER, $configValues)) {
+                if (array_key_exists(self::IF_MODIFIER, $configValues)) {
                     $condition = $configValues[self::IF_MODIFIER];
                     unset($configValues[self::IF_MODIFIER]);
 
@@ -465,7 +481,29 @@ class ImportProcessor extends AbstractProcessor implements ImportProcessorInterf
                 continue;
             }
 
+            if (!is_array($scopeIdValue)) {
+                $this->reportError(sprintf(
+                    'ERROR: Invalid configuration for "%s": expected scope ids with their values for scope "%s", got %s',
+                    $path,
+                    $scope,
+                    var_export($scopeIdValue, true)
+                ));
+
+                continue;
+            }
+
             foreach ($scopeIdValue as $scopeId => $value) {
+                if (is_array($value)) {
+                    $this->reportError(sprintf(
+                        'ERROR: Invalid value for "%s" (scope "%s", scopeId "%s"): expected a single value, got a list',
+                        $path,
+                        $scope,
+                        $scopeId
+                    ));
+
+                    continue;
+                }
+
                 if (!$this->scopeValidator->validate($scope, $scopeId)) {
                     $this->reportError(sprintf(
                         'ERROR: Invalid scopeId "%s" for scope "%s" (%s => %s)',
