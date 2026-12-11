@@ -157,6 +157,10 @@ php bin/magento config:data:import config/store production --lock
 
 This writes the imported values to both the database **and** `app/etc/config.php`. Values stored in `config.php` take precedence over database values and appear greyed out (non-editable) in Admin > Stores > Configuration.
 
+After writing the file, the import updates Magento's configuration hash, like `config:set --lock-config` does. You do not have to run `app:config:import` afterwards.
+
+:exclamation: If `app/etc/config.php` already contained changes that were not imported yet (for example a new version of the file from your repository), the hash is left untouched and the import tells you so. Run `app:config:import` or `setup:upgrade` in that case, otherwise Magento keeps answering with "The configuration file has changed".
+
 :exclamation: When using `--lock` together with `!!DELETE`, the value is removed from the database but **not** from `config.php`. If the value was previously locked, you need to remove it from `app/etc/config.php` manually.
 
 :exclamation: The `--lock` option writes to the filesystem. Make sure `app/etc/config.php` is writable by the PHP process.
