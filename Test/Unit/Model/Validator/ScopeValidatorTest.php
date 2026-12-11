@@ -61,6 +61,21 @@ class ScopeValidatorTest extends TestCase
     /**
      * @test
      */
+    public function validateUnknownScope(): void
+    {
+        foreach (['store', 'website', 'storeviews', 'Default', ''] as $scope) {
+            foreach ([0, 1, 2] as $scopeId) {
+                $this->assertFalse(
+                    $this->validator->validate($scope, $scopeId),
+                    sprintf('Scope "%s" with id "%s" must be invalid.', $scope, $scopeId)
+                );
+            }
+        }
+    }
+
+    /**
+     * @test
+     */
     public function validateNonNumericWebsite(): void
     {
         $existingWebsiteCode = 'my-cool-website';

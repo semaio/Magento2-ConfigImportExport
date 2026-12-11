@@ -5,6 +5,8 @@ This module currently supports the following file formats:
 * YAML (default)
 * JSON
 
+Every value is declared for a scope and a scope ID. The scope has to be `default` (with scope ID `0`), `websites` or `stores`. A value declared for any other scope, e.g. `store` or `website`, is reported as an error and not imported.
+
 
 ## YAML
 

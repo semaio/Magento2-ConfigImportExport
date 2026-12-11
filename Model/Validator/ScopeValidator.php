@@ -35,11 +35,9 @@ class ScopeValidator implements ScopeValidatorInterface
      */
     public function validate($scope, $scopeId)
     {
-        $valid = true;
-
         // Default scope is only valid for store id 0
-        if ($scope === 'default' && $scopeId !== 0) {
-            return false;
+        if ($scope === 'default') {
+            return $scopeId === 0;
         }
 
         // Check if website with given id/code exists.
@@ -52,7 +50,9 @@ class ScopeValidator implements ScopeValidatorInterface
             return $this->isValidStoreId($scopeId);
         }
 
-        return true;
+        // Any other scope (e.g. a typo like "store") is unknown. Magento cannot load its configuration
+        // any more once core_config_data contains a row with a scope it does not know.
+        return false;
     }
 
     /**
