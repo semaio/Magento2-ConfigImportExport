@@ -42,13 +42,21 @@ class EncryptResolver extends AbstractResolver
             throw new UnresolveableValueException('Please specify a valid value to encrypt.');
         }
 
+        // The "s" modifier lets the value span several lines, e.g. a certificate or a private key.
         $valueToEncrypt = preg_replace_callback(
-            '/\%encrypt\((.+)\)\%/',
+            '/\%encrypt\((.+)\)\%/s',
             function ($matches) {
                 return $matches[1];
             },
-            $value
+            $value,
+            -1,
+            $replacements
         );
+
+        // A placeholder that is opened but never closed would be encrypted together with the value.
+        if ($replacements === 0 && $this->supports($value)) {
+            throw new UnresolveableValueException('Please specify a valid value to encrypt.');
+        }
 
         return $this->encryptor->encrypt($valueToEncrypt);
     }
