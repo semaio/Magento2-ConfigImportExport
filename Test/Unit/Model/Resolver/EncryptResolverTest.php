@@ -77,6 +77,10 @@ class EncryptResolverTest extends TestCase
             'data_to_encrypt',
         ];
         yield [
+            "%encrypt(-----BEGIN PRIVATE KEY-----\nabc\ndef\n-----END PRIVATE KEY-----)%",
+            "-----BEGIN PRIVATE KEY-----\nabc\ndef\n-----END PRIVATE KEY-----",
+        ];
+        yield [
             null,
             '',
         ];
@@ -115,6 +119,14 @@ class EncryptResolverTest extends TestCase
         $this->expectException(UnresolveableValueException::class);
 
         $this->getEncryptResolver()->resolve('%encrypt()%');
+    }
+
+    public function testItWillRaiseErrorIfPlaceholderIsNotClosed(): void
+    {
+        $this->expectException(UnresolveableValueException::class);
+        $this->encryptor->expects($this->never())->method('encrypt');
+
+        $this->getEncryptResolver()->resolve('%encrypt(data_to_encrypt');
     }
 
     /**
