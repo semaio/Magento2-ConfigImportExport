@@ -56,4 +56,13 @@ abstract class AbstractResolver implements ResolverInterface
     {
         return $this->questionHelper;
     }
+
+    /**
+     * A resolver that is used without the import command, e.g. in a deployment script, has neither
+     * input nor output. It can then neither ask for a value nor print a note.
+     */
+    protected function isAttachedToConsole(): bool
+    {
+        return $this->input !== null && $this->output !== null && $this->questionHelper !== null;
+    }
 }

@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Fix `%encrypt(...)%` for values with several lines, e.g. private keys: the placeholder was encrypted together with the value. A placeholder that is not closed is reported instead of being encrypted (see [#91](https://github.com/semaio/Magento2-ConfigImportExport/pull/91)) by [@DavidLambauer](https://github.com/DavidLambauer)
 * Import the files of a folder in alphabetical order. The order was left to the file system before, so the result could differ between machines when two files set the same path (see [#91](https://github.com/semaio/Magento2-ConfigImportExport/pull/91)) by [@DavidLambauer](https://github.com/DavidLambauer)
 * Report config entries with an invalid structure (no scope, no scope ID, a list as value) with their path instead of aborting the import with a PHP error (see [#91](https://github.com/semaio/Magento2-ConfigImportExport/pull/91)) by [@DavidLambauer](https://github.com/DavidLambauer)
+* Fix `--prompt-missing-env-vars=false` still asking for missing environment variables, and print a note when an `%env(...)%` placeholder is imported as text because its name is not supported (see [#91](https://github.com/semaio/Magento2-ConfigImportExport/pull/91)) by [@DavidLambauer](https://github.com/DavidLambauer)
 
 ## [5.0.0] - 2026-05-29
 
