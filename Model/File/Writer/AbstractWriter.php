@@ -99,7 +99,18 @@ abstract class AbstractWriter implements WriterInterface
     {
         $return = [];
         foreach ($exportData as $row) {
-            list($firstPart, $secondPart, $thirdPart) = explode('/', $row['path'], 3);
+            $parts = explode('/', $row['path'], 3);
+
+            // A path with fewer than three parts does not fit into the hierarchy. It is written with its
+            // full path as key. The readers accept such a key next to hierarchical entries, as long as
+            // it contains a slash.
+            if (count($parts) < 3) {
+                $return[$row['path']][$row['scope']][$row['scope_id']] = $row['value'];
+
+                continue;
+            }
+
+            list($firstPart, $secondPart, $thirdPart) = $parts;
             $return[$firstPart][$secondPart][$thirdPart][$row['scope']][$row['scope_id']] = $row['value'];
         }
 
