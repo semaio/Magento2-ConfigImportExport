@@ -137,13 +137,13 @@ class ExportCommand extends AbstractCommand
 
         $format = $this->getFormat();
         if (!array_key_exists($format, $this->writers)) {
-            throw new \InvalidArgumentException('Format "' . $format . '" is currently not supported."');
+            throw new \InvalidArgumentException('Format "' . $format . '" is currently not supported.');
         }
 
         /** @var \Semaio\ConfigImportExport\Model\File\Writer\WriterInterface $writer */
         $writer = $this->getObjectManager()->create($this->writers[$format]);
         if (!is_object($writer)) {
-            throw new \InvalidArgumentException(ucfirst($format) . ' file writer could not be instantiated."');
+            throw new \InvalidArgumentException(ucfirst($format) . ' file writer could not be instantiated.');
         }
 
         $writer->setBaseFilename((string) $input->getOption('filename'));

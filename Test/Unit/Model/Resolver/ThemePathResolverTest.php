@@ -42,6 +42,7 @@ class ThemePathResolverTest extends TestCase
     public function testItWillRaiseErrorIfThemeWasNotFound(): void
     {
         $this->expectException(UnresolveableValueException::class);
+        $this->expectExceptionMessage('Could not find theme "frontend/Vendor/invalid".');
 
         $theme = $this->createMock(ThemeInterface::class);
         $theme->expects($this->any())->method('getId')->willReturn(null);

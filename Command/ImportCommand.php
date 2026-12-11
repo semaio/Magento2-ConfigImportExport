@@ -166,13 +166,13 @@ class ImportCommand extends AbstractCommand
         // Check if there is a reader for the given file extension
         $format = $this->getFormat();
         if (!array_key_exists($format, $this->readers)) {
-            throw new \InvalidArgumentException('Format "' . $format . '" is currently not supported."');
+            throw new \InvalidArgumentException('Format "' . $format . '" is currently not supported.');
         }
 
         /** @var ReaderInterface $reader */
         $reader = $this->getObjectManager()->create($this->readers[$format]);
         if (!is_object($reader)) {
-            throw new \InvalidArgumentException(ucfirst($format) . ' file reader could not be instantiated."');
+            throw new \InvalidArgumentException(ucfirst($format) . ' file reader could not be instantiated.');
         }
 
         // Retrieve the arguments
