@@ -29,7 +29,7 @@ php bin/magento setup:upgrade
 ## Facts
 
 * Supported Magento versions are 2.4.4+.
-* Supported PHP versions are 8.1, 8.2, 8.3, and 8.4.
+* Supported PHP versions are 8.1, 8.2, 8.3, 8.4, and 8.5.
 
 
 ## Functionality
@@ -75,7 +75,7 @@ task('magento:config:set', function () {
     $resolver = new \Semaio\ConfigImportExport\Model\Resolver\EnvironmentVariableResolver();
     $glob = glob('config/store/**/*.yaml');
     array_walk($glob, function ($file) use ($resolver) {
-        if (file_put_contents($tempFile = tempnam('/tmp', get('clientslug')), $resolver->resolveValue(file_get_contents($file)))) {
+        if (file_put_contents($tempFile = tempnam('/tmp', get('clientslug')), $resolver->resolve(file_get_contents($file)))) {
             upload($tempFile, get('release_path') . '/' . $file);
         }
     });

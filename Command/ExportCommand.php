@@ -92,7 +92,7 @@ class ExportCommand extends AbstractCommand
             'filepath',
             'p',
             InputOption::VALUE_OPTIONAL,
-            'Specifies the export path where the export file(s) will be written. Defaults to "var/export/config/Ymd_His/".'
+            'Specifies the export path where the export file(s) will be written, relative to the Magento root directory. Defaults to "var/export/config/Ymd_His/".'
         );
 
         $this->addOption(

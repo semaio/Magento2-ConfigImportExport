@@ -22,7 +22,7 @@ php-cs-fixer fix --diff --dry-run
 php-cs-fixer fix
 ```
 
-CI runs tests via [ExtDN GitHub Actions](https://github.com/extdn/github-actions-m2) across Magento 2.3–2.6 / PHP 7.3–8.1. See `.github/workflows/extdn-unit-tests.yml`.
+CI runs the unit tests once for every currently supported Magento Open Source release, on the PHP version that release supports. The matrix comes from the `supported-version` action of [mage-os/github-actions](https://github.com/mage-os/github-actions). A second workflow runs php-cs-fixer as a dry run. See `.github/workflows/unit-tests.yml` and `.github/workflows/php-cs-fixer.yml`.
 
 ## Architecture
 
