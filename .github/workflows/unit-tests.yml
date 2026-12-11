@@ -28,5 +28,5 @@ jobs:
           composer config --no-plugins "allow-plugins.mage-os/*" true
       - uses: mage-os/github-actions/unit-test@main
         with:
-          php_version: ${{ matrix.php_version }}
+          php_version: ${{ matrix.php }}
           composer_auth: ${{ secrets.COMPOSER_AUTH }}
