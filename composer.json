@@ -3,6 +3,8 @@
     "description": "Import/Export core_config_data values in Magento 2",
     "require": {
         "php": "^8.1",
+        "symfony/console": "*",
+        "symfony/finder": "*",
         "symfony/yaml": "^6.0|^7.0|^8.0",
         "magento/module-config": "*",
         "magento/module-deploy": "*",
