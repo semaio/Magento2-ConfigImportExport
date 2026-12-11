@@ -18,6 +18,7 @@ use Magento\Framework\DB\Adapter\AdapterInterface;
 use Magento\Framework\DB\Select;
 use Magento\Framework\Stdlib\ArrayManager;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use Semaio\ConfigImportExport\Model\Converter\ScopeConverterInterface;
 use Semaio\ConfigImportExport\Model\File\Finder;
 use Semaio\ConfigImportExport\Model\File\Reader\YamlReader;
@@ -358,7 +359,7 @@ class ImportProcessorTest extends TestCase
                 $calls[] = 'regenerate';
             });
 
-        $this->processParseResult($parseResult, true);
+        $this->processParseResult($parseResult, ['lock' => true]);
 
         // The pending-changes check has to see the file as it was before the import wrote to it.
         $this->assertSame(['hasChanges', 'saveConfig', 'regenerate'], $calls);
@@ -379,7 +380,7 @@ class ImportProcessorTest extends TestCase
             $messages[] = $message;
         });
 
-        $this->processParseResult($parseResult, true);
+        $this->processParseResult($parseResult, ['lock' => true]);
 
         $this->assertStringContainsString('app:config:import', implode(PHP_EOL, $messages));
     }
@@ -396,6 +397,67 @@ class ImportProcessorTest extends TestCase
         $this->configHashMock->expects($this->never())->method('regenerate');
 
         $this->processParseResult($parseResult);
+    }
+
+    /**
+     * @test
+     */
+    public function processImportsTheValidValuesWhenAValueIsInvalid(): void
+    {
+        $this->scopeValidatorMock->method('validate')->willReturnOnConsecutiveCalls(true, false);
+        $this->configWriterMock->expects($this->once())->method('save')->with('test/config/custom_field_one', 'ABC');
+
+        $this->processParseResult($this->getOneValidAndOneInvalidValue());
+    }
+
+    /**
+     * @test
+     */
+    public function processWithFailOnErrorImportsNothingWhenAValueIsInvalid(): void
+    {
+        $this->scopeValidatorMock->method('validate')->willReturnOnConsecutiveCalls(true, false);
+        $this->configWriterMock->expects($this->never())->method('save');
+        $this->configWriterMock->expects($this->never())->method('delete');
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Found 1 error in the configuration files. No value was imported.');
+
+        $this->processParseResult($this->getOneValidAndOneInvalidValue(), ['fail-on-error' => true]);
+    }
+
+    /**
+     * @test
+     */
+    public function processWithFailOnErrorImportsValidValues(): void
+    {
+        $parseResult = [
+            'test/config/custom_field_one' => [
+                'default' => [
+                    0 => 'ABC',
+                ],
+            ],
+        ];
+
+        $this->scopeValidatorMock->method('validate')->willReturn(true);
+        $this->configWriterMock->expects($this->once())->method('save')->with('test/config/custom_field_one', 'ABC');
+
+        $this->processParseResult($parseResult, ['fail-on-error' => true]);
+    }
+
+    private function getOneValidAndOneInvalidValue(): array
+    {
+        return [
+            'test/config/custom_field_one' => [
+                'default' => [
+                    0 => 'ABC',
+                ],
+            ],
+            'test/config/custom_field_two' => [
+                'stores' => [
+                    99 => 'DEF',
+                ],
+            ],
+        ];
     }
 
     /**
@@ -421,7 +483,7 @@ class ImportProcessorTest extends TestCase
     /**
      * Run the import processor against a single parsed configuration file.
      */
-    private function processParseResult(array $parseResult, bool $lock = false): void
+    private function processParseResult(array $parseResult, array $options = []): void
     {
         $finderMock = $this->getMockBuilder(Finder::class)
             ->onlyMethods(['find'])
@@ -436,7 +498,9 @@ class ImportProcessorTest extends TestCase
         $this->scopeConverterMock->method('convert')->willReturn(0);
 
         $inputMock = $this->getMockBuilder(InputInterface::class)->getMock();
-        $inputMock->method('getOption')->willReturnMap([['lock', $lock]]);
+        $inputMock->method('getOption')->willReturnCallback(function ($name) use ($options) {
+            return $options[$name] ?? false;
+        });
 
         $processor = $this->createProcessor();
         $processor->setInput($inputMock);

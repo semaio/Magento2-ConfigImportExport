@@ -109,6 +109,13 @@ class ImportProcessor extends AbstractProcessor implements ImportProcessorInterf
     private $ifNotSetPaths = [];
 
     /**
+     * Number of values, paths and files that could not be imported.
+     *
+     * @var int
+     */
+    private $errorCount = 0;
+
+    /**
      * @param WriterInterface         $configWriter
      * @param ScopeValidatorInterface $scopeValidator
      * @param ScopeConverterInterface $scopeConverter
@@ -164,6 +171,16 @@ class ImportProcessor extends AbstractProcessor implements ImportProcessorInterf
         }
 
         $configurationValues = $this->collectConfigurationValues($files);
+
+        // All problems are found while the values are collected, so nothing has been written yet.
+        if ($this->errorCount > 0 && $this->getInput()->getOption('fail-on-error')) {
+            throw new \RuntimeException(sprintf(
+                'Found %d %s in the configuration files. No value was imported.',
+                $this->errorCount,
+                $this->errorCount === 1 ? 'error' : 'errors'
+            ));
+        }
+
         if (0 === count($configurationValues)) {
             return;
         }
@@ -297,6 +314,7 @@ class ImportProcessor extends AbstractProcessor implements ImportProcessorInterf
     {
         $buffer = [];
         $this->ifNotSetPaths = [];
+        $this->errorCount = 0;
 
         foreach ($files as $file) {
             $valuesSet = 0;
@@ -314,8 +332,8 @@ class ImportProcessor extends AbstractProcessor implements ImportProcessorInterf
                     unset($configValues[self::IF_MODIFIER]);
 
                     if ($condition !== self::IF_MODIFIER_NOT_SET) {
-                        $this->getOutput()->writeln(sprintf(
-                            '<error>ERROR: Invalid "if" condition "%s" for path "%s". Only "%s" is supported.</error>',
+                        $this->reportError(sprintf(
+                            'ERROR: Invalid "if" condition "%s" for path "%s". Only "%s" is supported.',
                             is_scalar($condition) ? $condition : gettype($condition),
                             $configPath,
                             self::IF_MODIFIER_NOT_SET
@@ -417,11 +435,16 @@ class ImportProcessor extends AbstractProcessor implements ImportProcessorInterf
     private function getConfigurationsFromFile($file)
     {
         $configurations = $this->reader->parse($file);
+        if ($configurations === null) {
+            $this->getOutput()->writeln(sprintf("<comment>Skipped: '%s' (empty file).</comment>", $file));
+
+            return [];
+        }
+
         if (!is_array($configurations)) {
-            $this->getOutput()->writeln(
-                sprintf("<error>Skipped: '%s' (not an array: %s).</error>", $file, var_export($configurations, true))
-            );
-            $configurations = [];
+            $this->reportError(sprintf("Skipped: '%s' (not an array: %s).", $file, var_export($configurations, true)));
+
+            return [];
         }
 
         return $configurations;
@@ -444,8 +467,8 @@ class ImportProcessor extends AbstractProcessor implements ImportProcessorInterf
 
             foreach ($scopeIdValue as $scopeId => $value) {
                 if (!$this->scopeValidator->validate($scope, $scopeId)) {
-                    $this->getOutput()->writeln(sprintf(
-                        '<error>ERROR: Invalid scopeId "%s" for scope "%s" (%s => %s)</error>',
+                    $this->reportError(sprintf(
+                        'ERROR: Invalid scopeId "%s" for scope "%s" (%s => %s)',
                         $scopeId,
                         $scope,
                         $path,
@@ -468,8 +491,8 @@ class ImportProcessor extends AbstractProcessor implements ImportProcessorInterf
                         $value = $resolver->resolve($value, $path);
                     }
                 } catch (UnresolveableValueException $exception) {
-                    $this->getOutput()->writeln(sprintf(
-                        '<error>%s (%s => %s)</error>',
+                    $this->reportError(sprintf(
+                        '%s (%s => %s)',
                         $exception->getMessage(),
                         $path,
                         $value
@@ -487,5 +510,14 @@ class ImportProcessor extends AbstractProcessor implements ImportProcessorInterf
         }
 
         return $return;
+    }
+
+    /**
+     * Report a value, path or file that cannot be imported.
+     */
+    private function reportError(string $message): void
+    {
+        $this->errorCount++;
+        $this->getOutput()->writeln('<error>' . $message . '</error>');
     }
 }

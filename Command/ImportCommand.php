@@ -141,6 +141,13 @@ class ImportCommand extends AbstractCommand
             'Additionally lock imported values in app/etc/config.php (read-only in Admin).'
         );
 
+        $this->addOption(
+            'fail-on-error',
+            null,
+            InputOption::VALUE_NONE,
+            'Import nothing and return an error code when a value cannot be imported, e.g. because of an unknown store or a missing environment variable.'
+        );
+
         parent::configure();
     }
 

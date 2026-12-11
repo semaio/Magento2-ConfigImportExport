@@ -21,6 +21,7 @@ $ php bin/magento config:data:import --help
   --prompt-missing-env-vars (-p)   Prompt in interactive mode when environment variables are found but not configured (Default: true)
   --allow-empty-directories (-e)   Do not throw error if import directories are empty.
   --lock (-l)                      Additionally lock imported values in app/etc/config.php (read-only in Admin).
+  --fail-on-error                  Import nothing and return an error code when a value cannot be imported.
 ```
 
 :exclamation: Only use the `no-cache` option if you clear the cache afterwards, e.g. in a deployment process. Otherwise the changes will have no effect.
@@ -166,6 +167,18 @@ After writing the file, the import updates Magento's configuration hash, like `c
 :exclamation: When using `--lock` together with `!!DELETE`, the value is removed from the database but **not** from `config.php`. If the value was previously locked, you need to remove it from `app/etc/config.php` manually.
 
 :exclamation: The `--lock` option writes to the filesystem. Make sure `app/etc/config.php` is writable by the PHP process.
+
+### Fail On Errors
+
+When a value cannot be imported, the import reports it and carries on with the other values. That is the case for a store or website that does not exist, an unknown scope, an environment variable that is not set, a theme that cannot be found, and an invalid `if` modifier. The command still ends with exit code `0`, so that a file can contain values for stores that only exist in some environments.
+
+If you want a deployment to stop instead, add the `--fail-on-error` option:
+
+```bash
+php bin/magento config:data:import config/store production --fail-on-error
+```
+
+All files are checked before the first value is written. If one of them contains a value that cannot be imported, the command imports nothing, lists the problems and ends with an error code.
 
 ### Recursive folder setup
 
