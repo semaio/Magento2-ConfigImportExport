@@ -7,6 +7,8 @@
 namespace Semaio\ConfigImportExport\Model\Processor;
 
 use Magento\Config\App\Config\Type\System;
+use Magento\Deploy\Model\DeploymentConfig\ChangeDetector;
+use Magento\Deploy\Model\DeploymentConfig\Hash;
 use Magento\Framework\App\Config\ConfigPathResolver;
 use Magento\Framework\App\Config\Storage\WriterInterface;
 use Magento\Framework\App\DeploymentConfig\Writer as DeploymentConfigWriter;
@@ -90,6 +92,16 @@ class ImportProcessor extends AbstractProcessor implements ImportProcessorInterf
     private $resourceConnection;
 
     /**
+     * @var ChangeDetector
+     */
+    private $configChangeDetector;
+
+    /**
+     * @var Hash
+     */
+    private $configHash;
+
+    /**
      * Config paths flagged with "if: not-set" that must only be imported when no value exists yet.
      *
      * @var array<string, bool>
@@ -104,6 +116,8 @@ class ImportProcessor extends AbstractProcessor implements ImportProcessorInterf
      * @param ConfigPathResolver      $configPathResolver
      * @param ArrayManager            $arrayManager
      * @param ResourceConnection      $resourceConnection
+     * @param ChangeDetector          $configChangeDetector
+     * @param Hash                    $configHash
      * @param ResolverInterface[]     $resolvers
      */
     public function __construct(
@@ -114,6 +128,8 @@ class ImportProcessor extends AbstractProcessor implements ImportProcessorInterf
         ConfigPathResolver $configPathResolver,
         ArrayManager $arrayManager,
         ResourceConnection $resourceConnection,
+        ChangeDetector $configChangeDetector,
+        Hash $configHash,
         array $resolvers = []
     ) {
         $this->configWriter = $configWriter;
@@ -123,6 +139,8 @@ class ImportProcessor extends AbstractProcessor implements ImportProcessorInterf
         $this->configPathResolver = $configPathResolver;
         $this->arrayManager = $arrayManager;
         $this->resourceConnection = $resourceConnection;
+        $this->configChangeDetector = $configChangeDetector;
+        $this->configHash = $configHash;
         $this->resolvers = $resolvers;
     }
 
@@ -223,11 +241,18 @@ class ImportProcessor extends AbstractProcessor implements ImportProcessorInterf
 
     /**
      * Batch-write collected values to app/etc/config.php.
+     *
+     * Magento compares the "system" section of the config files with a stored hash on every request and
+     * answers with "The configuration file has changed" when they differ. The hash is therefore updated
+     * after writing, like "config:set --lock-config" does. It is left alone when the file already had
+     * changes that were not imported yet, because those still need "app:config:import".
      */
     private function writeToConfigPhp(array $lockData): void
     {
         $this->getOutput()->writeln(' ');
         $this->getOutput()->writeln('<info>Locking values in app/etc/config.php...</info>');
+
+        $hasPendingChanges = $this->configChangeDetector->hasChanges(System::CONFIG_TYPE);
 
         $configArray = [];
         foreach ($lockData as $item) {
@@ -245,11 +270,22 @@ class ImportProcessor extends AbstractProcessor implements ImportProcessorInterf
             false
         );
 
+        if (!$hasPendingChanges) {
+            $this->configHash->regenerate(System::CONFIG_TYPE);
+        }
+
         $this->getOutput()->writeln(sprintf(
             '<info>%d %s locked in app/etc/config.php.</info>',
             count($lockData),
             count($lockData) === 1 ? 'value' : 'values'
         ));
+
+        if ($hasPendingChanges) {
+            $this->getOutput()->writeln(
+                '<comment>app/etc/config.php already contained changes that are not imported yet. '
+                . 'Run "bin/magento app:config:import" to synchronize the configuration.</comment>'
+            );
+        }
     }
 
     /**

@@ -7,10 +7,13 @@
 namespace Semaio\ConfigImportExport\Test\Unit\Model\Processor;
 
 use InvalidArgumentException;
+use Magento\Deploy\Model\DeploymentConfig\ChangeDetector;
+use Magento\Deploy\Model\DeploymentConfig\Hash;
 use Magento\Framework\App\Config\ConfigPathResolver;
 use Magento\Framework\App\Config\Storage\WriterInterface;
 use Magento\Framework\App\DeploymentConfig\Writer as DeploymentConfigWriter;
 use Magento\Framework\App\ResourceConnection;
+use Magento\Framework\Config\File\ConfigFilePool;
 use Magento\Framework\DB\Adapter\AdapterInterface;
 use Magento\Framework\DB\Select;
 use Magento\Framework\Stdlib\ArrayManager;
@@ -71,6 +74,16 @@ class ImportProcessorTest extends TestCase
     private $connectionMock;
 
     /**
+     * @var ChangeDetector
+     */
+    private $configChangeDetectorMock;
+
+    /**
+     * @var Hash
+     */
+    private $configHashMock;
+
+    /**
      * Set up test class
      */
     protected function setUp(): void
@@ -95,6 +108,9 @@ class ImportProcessorTest extends TestCase
         $this->resourceConnectionMock = $this->getMockBuilder(ResourceConnection::class)->disableOriginalConstructor()->getMock();
         $this->resourceConnectionMock->method('getConnection')->willReturn($this->connectionMock);
         $this->resourceConnectionMock->method('getTableName')->willReturn('core_config_data');
+
+        $this->configChangeDetectorMock = $this->getMockBuilder(ChangeDetector::class)->disableOriginalConstructor()->getMock();
+        $this->configHashMock = $this->getMockBuilder(Hash::class)->disableOriginalConstructor()->getMock();
     }
 
     /**
@@ -110,6 +126,8 @@ class ImportProcessorTest extends TestCase
             $this->configPathResolverMock,
             $this->arrayManagerMock,
             $this->resourceConnectionMock,
+            $this->configChangeDetectorMock,
+            $this->configHashMock,
             []
         );
     }
@@ -314,9 +332,96 @@ class ImportProcessorTest extends TestCase
     }
 
     /**
+     * @test
+     */
+    public function processWithLockWritesConfigPhpAndRegeneratesConfigHash(): void
+    {
+        $parseResult = $this->prepareLockableValue();
+        $calls = [];
+
+        $this->configChangeDetectorMock->expects($this->once())->method('hasChanges')->with('system')
+            ->willReturnCallback(function () use (&$calls) {
+                $calls[] = 'hasChanges';
+
+                return false;
+            });
+        $this->deploymentConfigWriterMock->expects($this->once())->method('saveConfig')
+            ->with(
+                [ConfigFilePool::APP_CONFIG => ['system' => ['default' => ['test' => ['config' => ['custom_field_one' => 'ABC']]]]]],
+                false
+            )
+            ->willReturnCallback(function () use (&$calls) {
+                $calls[] = 'saveConfig';
+            });
+        $this->configHashMock->expects($this->once())->method('regenerate')->with('system')
+            ->willReturnCallback(function () use (&$calls) {
+                $calls[] = 'regenerate';
+            });
+
+        $this->processParseResult($parseResult, true);
+
+        // The pending-changes check has to see the file as it was before the import wrote to it.
+        $this->assertSame(['hasChanges', 'saveConfig', 'regenerate'], $calls);
+    }
+
+    /**
+     * @test
+     */
+    public function processWithLockKeepsConfigHashWhenConfigPhpHasPendingChanges(): void
+    {
+        $parseResult = $this->prepareLockableValue();
+        $messages = [];
+
+        $this->configChangeDetectorMock->expects($this->once())->method('hasChanges')->with('system')->willReturn(true);
+        $this->deploymentConfigWriterMock->expects($this->once())->method('saveConfig');
+        $this->configHashMock->expects($this->never())->method('regenerate');
+        $this->outputMock->method('writeln')->willReturnCallback(function ($message) use (&$messages) {
+            $messages[] = $message;
+        });
+
+        $this->processParseResult($parseResult, true);
+
+        $this->assertStringContainsString('app:config:import', implode(PHP_EOL, $messages));
+    }
+
+    /**
+     * @test
+     */
+    public function processWithoutLockDoesNotTouchConfigPhp(): void
+    {
+        $parseResult = $this->prepareLockableValue();
+
+        $this->configChangeDetectorMock->expects($this->never())->method('hasChanges');
+        $this->deploymentConfigWriterMock->expects($this->never())->method('saveConfig');
+        $this->configHashMock->expects($this->never())->method('regenerate');
+
+        $this->processParseResult($parseResult);
+    }
+
+    /**
+     * Prepare the mocks for a single value that can be written to app/etc/config.php.
+     */
+    private function prepareLockableValue(): array
+    {
+        $this->scopeValidatorMock->method('validate')->willReturn(true);
+        $this->configPathResolverMock->method('resolve')
+            ->with('test/config/custom_field_one', 'default', 0, 'system')
+            ->willReturn('system/default/test/config/custom_field_one');
+        $this->arrayManagerMock = new ArrayManager();
+
+        return [
+            'test/config/custom_field_one' => [
+                'default' => [
+                    0 => 'ABC',
+                ],
+            ],
+        ];
+    }
+
+    /**
      * Run the import processor against a single parsed configuration file.
      */
-    private function processParseResult(array $parseResult): void
+    private function processParseResult(array $parseResult, bool $lock = false): void
     {
         $finderMock = $this->getMockBuilder(Finder::class)
             ->onlyMethods(['find'])
@@ -330,8 +435,11 @@ class ImportProcessorTest extends TestCase
 
         $this->scopeConverterMock->method('convert')->willReturn(0);
 
+        $inputMock = $this->getMockBuilder(InputInterface::class)->getMock();
+        $inputMock->method('getOption')->willReturnMap([['lock', $lock]]);
+
         $processor = $this->createProcessor();
-        $processor->setInput($this->getMockBuilder(InputInterface::class)->getMock());
+        $processor->setInput($inputMock);
         $processor->setOutput($this->outputMock);
         $processor->setFinder($finderMock);
         $processor->setReader($readerMock);

@@ -5,6 +5,7 @@
         "php": "^8.1",
         "symfony/yaml": "^6.0|^7.0|^8.0",
         "magento/module-config": "*",
+        "magento/module-deploy": "*",
         "magento/module-store": "*",
         "magento/framework": "*"
     },
