@@ -11,7 +11,7 @@ class JsonReader extends AbstractReader
     /**
      * @param string $fileName
      *
-     * @return array
+     * @return mixed
      */
     public function parse($fileName)
     {
@@ -26,6 +26,8 @@ class JsonReader extends AbstractReader
             throw new \RuntimeException('Could not parse JSON file: ' . $fileName . '. ' . json_last_error_msg());
         }
 
-        return $this->normalize($content);
+        return is_array($content)
+            ? $this->normalize($content)
+            : $content;
     }
 }

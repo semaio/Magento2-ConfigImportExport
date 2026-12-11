@@ -40,6 +40,37 @@ class YamlReaderTest extends TestCase
     }
 
     /**
+     * @test
+     */
+    public function normalizeKeepsEntriesThatLackALevel(): void
+    {
+        $content = [
+            'flat/config/path'     => 'value without scope',
+            'flat/config/complete' => ['default' => [0 => 'ABC']],
+            'general'              => 'value without group',
+            'web'                  => [
+                'secure'   => 'value without field',
+                'seo'      => ['use_rewrites' => ['default' => [0 => 1]]],
+                'unsecure' => null,
+            ],
+            'catalog' => null,
+        ];
+
+        $this->assertSame(
+            [
+                'flat/config/path'     => 'value without scope',
+                'flat/config/complete' => ['default' => [0 => 'ABC']],
+                'general'              => 'value without group',
+                'web/secure'           => 'value without field',
+                'web/seo/use_rewrites' => ['default' => [0 => 1]],
+                'web/unsecure'         => null,
+                'catalog'              => null,
+            ],
+            $this->reader->normalize($content)
+        );
+    }
+
+    /**
      * @return array
      */
     public function provideFiles(): array

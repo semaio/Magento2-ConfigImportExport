@@ -17,7 +17,8 @@ abstract class AbstractReader implements ReaderInterface
     {
         $return = [];
         foreach ($content as $nameSpace => $settings) {
-            if (strpos($nameSpace, '/') === false) {
+            // An entry that lacks the levels below it is kept as it is. The import reports it.
+            if (strpos((string) $nameSpace, '/') === false && is_array($settings)) {
                 $cfgValues = $this->flatten($nameSpace, $settings);
                 $return = array_merge($return, $cfgValues);
             } else {
@@ -38,6 +39,12 @@ abstract class AbstractReader implements ReaderInterface
     {
         $return = [];
         foreach ($settings1 as $nameSpace2 => $settings2) {
+            if (!is_array($settings2)) {
+                $return[$nameSpace1 . '/' . $nameSpace2] = $settings2;
+
+                continue;
+            }
+
             foreach ($settings2 as $nameSpace3 => $settings3) {
                 $return[$nameSpace1 . '/' . $nameSpace2 . '/' . $nameSpace3] = $settings3;
             }
