@@ -159,6 +159,7 @@ YAML;
             $this->row('general/store_information/name', 'Example'),
             $this->row('general/store_information/phone', '+49123456789'),
             $this->row('payment/provider/nested/key', "line1\r\nline2"),
+            $this->row('short/path', 'only two parts'),
         ]);
 
         $this->assertSame(
@@ -166,6 +167,7 @@ YAML;
                 'general/store_information/name'  => ['default' => [0 => 'Example']],
                 'general/store_information/phone' => ['default' => [0 => '+49123456789']],
                 'payment/provider/nested/key'     => ['default' => [0 => "line1\r\nline2"]],
+                'short/path'                      => ['default' => [0 => 'only two parts']],
             ],
             $this->read($this->writtenFiles['export/config.yaml'])
         );
