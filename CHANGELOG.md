@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 * Update symfony/yaml dependency to include ^8.0
+* Fix import of values with an unknown scope name (e.g. `store` instead of `stores`): they are reported and skipped instead of being written to `core_config_data`, where they could make the configuration unloadable (see [#90](https://github.com/semaio/Magento2-ConfigImportExport/pull/90)) by [@DavidLambauer](https://github.com/DavidLambauer)
 
 ## [5.0.0] - 2026-05-29
 
