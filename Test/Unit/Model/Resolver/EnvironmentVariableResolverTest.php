@@ -174,6 +174,64 @@ class EnvironmentVariableResolverTest extends TestCase
     }
 
     /**
+     * @dataProvider promptOptionProvider
+     */
+    public function testItReadsThePromptOptionAsBoolean($option, bool $shouldPrompt): void
+    {
+        $this->input->method('getOption')->with('prompt-missing-env-vars')->willReturn($option);
+        $this->input->method('isInteractive')->willReturn(true);
+        $this->questionHelper->method('ask')->willReturn('foo_bar_baz');
+
+        if (!$shouldPrompt) {
+            $this->expectException(UnresolveableValueException::class);
+        }
+
+        $this->assertEquals('foo_bar_baz', $this->getEnvironmentVariableResolver()->resolve('%env(PROMPT_ENV_VAR)%'));
+    }
+
+    public function promptOptionProvider(): \Generator
+    {
+        yield 'default' => [true, true];
+        yield '=1' => ['1', true];
+        yield '=true' => ['true', true];
+        yield '=yes' => ['yes', true];
+        yield '=0' => ['0', false];
+        yield '=false' => ['false', false];
+        yield '=no' => ['no', false];
+        yield '=off' => ['off', false];
+        yield 'without value' => [null, false];
+    }
+
+    public function testItPointsOutPlaceholdersThatAreNotResolved(): void
+    {
+        $this->output->expects($this->once())
+            ->method('writeln')
+            ->with($this->stringContains('NOTE: %env(lowercase)% in test/config/path is imported as it is.'));
+
+        $this->assertEquals(
+            'testvalue1 %env(lowercase)%',
+            $this->getEnvironmentVariableResolver()->resolve('%env(HOSTNAME)% %env(lowercase)%', 'test/config/path')
+        );
+    }
+
+    public function testItPrintsNoNoteIfEveryPlaceholderIsResolved(): void
+    {
+        $this->output->expects($this->never())->method('writeln');
+
+        $this->getEnvironmentVariableResolver()->resolve('%encrypt(%env(HOSTNAME)%)% %env(SUBDOMAIN)%', 'test/config/path');
+    }
+
+    public function testItCanBeUsedWithoutTheImportCommand(): void
+    {
+        $resolver = new EnvironmentVariableResolver();
+
+        $this->assertEquals('testvalue1 %env(lowercase)%', $resolver->resolve('%env(HOSTNAME)% %env(lowercase)%'));
+
+        $this->expectException(UnresolveableValueException::class);
+        $resolver->resolve('%env(DOESNOTEXIST)%');
+    }
+
+    /**
      * @return EnvironmentVariableResolver
      */
     private function getEnvironmentVariableResolver()

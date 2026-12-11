@@ -18,7 +18,7 @@ $ php bin/magento config:data:import --help
   --format (-m)                    Format: yaml, json (Default: yaml)
   --no-cache                       Do not clear cache after config data import.
   --recursive (-r)                 Recursively go over subdirectories and import configs.
-  --prompt-missing-env-vars (-p)   Prompt in interactive mode when environment variables are found but not configured (Default: true)
+  --prompt-missing-env-vars (-p)   Prompt in interactive mode when environment variables are found but not configured (Default: true, disable with "=0")
   --allow-empty-directories (-e)   Do not throw error if import directories are empty.
   --lock (-l)                      Additionally lock imported values in app/etc/config.php (read-only in Admin).
   --fail-on-error                  Import nothing and return an error code when a value cannot be imported.
@@ -90,6 +90,10 @@ vendorx/general/api_key:
 ```
 
 You can then set the environment variable `VENDORX_API_KEY` in your CI/CD configuration to the secret API key. 
+
+The name of the environment variable has to consist of at least three characters `A-Z`, `0-9` or `_` and must not start with `PHP_`, `HTTP_`, `SERVER_`, `SCRIPT_`, `QUERY_` or `DOCUMENT_`. A placeholder with any other name, e.g. `%env(my_var)%`, is not resolved: it is imported as it is, and the import prints a note about it.
+
+If the environment variable is not set and the command runs on a terminal, the import asks you for the value. Switch that off with `--prompt-missing-env-vars=0` (or `=false`). Without a terminal, e.g. in a deployment, the import never asks. A value whose environment variable is missing is reported and not imported.
 
 ### Encryption Value Substitution
 
