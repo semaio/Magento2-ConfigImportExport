@@ -95,6 +95,7 @@ class ImportProcessorTest extends TestCase
         $this->configWriterMock = $this->getMockBuilder(WriterInterface::class)->getMock();
         $this->scopeValidatorMock = $this->getMockBuilder(ScopeValidatorInterface::class)->getMock();
         $this->scopeConverterMock = $this->getMockBuilder(ScopeConverterInterface::class)->getMock();
+        $this->scopeConverterMock->method('convert')->willReturn(0);
         $this->deploymentConfigWriterMock = $this->getMockBuilder(DeploymentConfigWriter::class)->disableOriginalConstructor()->getMock();
         $this->configPathResolverMock = $this->getMockBuilder(ConfigPathResolver::class)->disableOriginalConstructor()->getMock();
         $this->arrayManagerMock = $this->getMockBuilder(ArrayManager::class)->disableOriginalConstructor()->getMock();
@@ -539,8 +540,6 @@ class ImportProcessorTest extends TestCase
             ->onlyMethods(['parse'])
             ->getMock();
         $readerMock->expects($this->once())->method('parse')->willReturn($parseResult);
-
-        $this->scopeConverterMock->method('convert')->willReturn(0);
 
         $inputMock = $this->getMockBuilder(InputInterface::class)->getMock();
         $inputMock->method('getOption')->willReturnCallback(function ($name) use ($options) {
