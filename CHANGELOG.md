@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Fix flat YAML export changing values when the file is imported again: numeric strings such as `5.00` or `+49123456789` are quoted, multi-line values keep their line breaks and indentation (see [#91](https://github.com/semaio/Magento2-ConfigImportExport/pull/91)) by [@DavidLambauer](https://github.com/DavidLambauer)
 * Fix hierarchical export failing with `Undefined array key` when `core_config_data` contains a path with fewer than three parts (see [#91](https://github.com/semaio/Magento2-ConfigImportExport/pull/91)) by [@DavidLambauer](https://github.com/DavidLambauer)
 * Fix `%encrypt(...)%` for values with several lines, e.g. private keys: the placeholder was encrypted together with the value. A placeholder that is not closed is reported instead of being encrypted (see [#91](https://github.com/semaio/Magento2-ConfigImportExport/pull/91)) by [@DavidLambauer](https://github.com/DavidLambauer)
+* Import the files of a folder in alphabetical order. The order was left to the file system before, so the result could differ between machines when two files set the same path (see [#91](https://github.com/semaio/Magento2-ConfigImportExport/pull/91)) by [@DavidLambauer](https://github.com/DavidLambauer)
 
 ## [5.0.0] - 2026-05-29
 

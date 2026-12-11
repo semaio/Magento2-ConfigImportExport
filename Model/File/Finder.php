@@ -122,11 +122,17 @@ class Finder implements FinderInterface
         // Remove trailing slash from path
         $path = rtrim($path, '/');
 
+        // Sorted by path, because the order in which a file system lists its files is not defined and
+        // the last file wins when two of them set the same config path. sortByName() would sort a linked
+        // file by the path it points to, so the paths are compared here.
         $finder = new SymfonyFinder();
         $finder->files()
             ->ignoreUnreadableDirs()
             ->name('*.' . $this->format)
             ->followLinks()
+            ->sort(static function (\SplFileInfo $a, \SplFileInfo $b) {
+                return strcmp($a->getPathname(), $b->getPathname());
+            })
             ->in($path);
 
         if (null !== $depth) {

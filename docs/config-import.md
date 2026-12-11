@@ -60,6 +60,8 @@ php bin/magento config:data:import config/store dev/therouv
 
 The files in the `base` folder will always be imported (if they exist), regardless of which environment parameter has been passed. If the base and environment configurations have the same configuration field set, then the environment value for that configuration will overwrite the base configuration.
 
+Within a folder, the files are imported in alphabetical order of their path. If two of them set the same configuration field, the value of the file that comes later is used.
+
 ### Theme code substitution
 
 If you do not want to store hard-coded theme IDs in your files, but rather the theme code, you can use placeholders for theme codes in the configuration files. This is done with the notation `%theme(path)%` (make sure to put quotes around it).
@@ -206,3 +208,5 @@ Or with shortcut:
 ```bash
 php bin/magento config:data:import config/store dev -r
 ```
+
+:exclamation: With `--recursive`, every subfolder of the base folder and of the environment folders is imported. The folder of a sub-environment is such a subfolder: `config:data:import config/store dev --recursive` also imports the files in `dev/therouv`, and `config:data:import config/store dev/therouv --recursive` also imports every other folder below `dev`. Only combine sub-environments with `--recursive` if that is what you want.
