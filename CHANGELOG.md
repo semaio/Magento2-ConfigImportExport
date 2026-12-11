@@ -7,9 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+* ...
+
+## [5.1.0] - 2026-12-11
+
 ### Added
 
-* Add `if: not-set` modifier to import a config value only when no value exists in `core_config_data` yet (see [#80](https://github.com/semaio/Magento2-ConfigImportExport/issues/80) by [@threouv](https://github.com/threouv) 
+* Add `if: not-set` modifier to import a config value only when no value exists in `core_config_data` yet (see [#80](https://github.com/semaio/Magento2-ConfigImportExport/issues/80)) by [@therouv](https://github.com/therouv)
 * Support encrypted environment variable values via nested placeholders, e.g. `%encrypt(%env(SECRET_KEY)%)%` (see [#82](https://github.com/semaio/Magento2-ConfigImportExport/pull/82)) by [@WouterSteen](https://github.com/WouterSteen)
 * Add `--lock` option to `config:data:import` to additionally write imported values to `app/etc/config.php`, making them read-only in the Admin panel (see [#83](https://github.com/semaio/Magento2-ConfigImportExport/pull/83)) by [@dm-vasylenko](https://github.com/dm-vasylenko) 
 * Add `--fail-on-error` option to `config:data:import`: when a value cannot be imported (unknown store, missing environment variable, ...), nothing is imported and the command returns an error code instead of reporting the value and returning `0` (see [#91](https://github.com/semaio/Magento2-ConfigImportExport/pull/91)) by [@DavidLambauer](https://github.com/DavidLambauer)
